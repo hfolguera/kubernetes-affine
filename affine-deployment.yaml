@@ -19,33 +19,38 @@ spec:
         image: ghcr.io/toeverything/affine:stable
         command: ["sh", "-c", "node ./scripts/self-host-predeploy.js"]
         env:
-        - name: REDIS_SERVER_HOST
-          value: "redis.redis.svc.calfolguera.com"
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
               name: affine-secrets
               key: database-url
-        - name: AFFINE_INDEXER_ENABLED
-          value: "false"
+        - name: AFFINE_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: affine-secrets
+              key: secret
         volumeMounts:
         - name: affine-data
           mountPath: /root/.affine/storage
         - name: affine-conf
           mountPath: /root/.affine/config
+        - name: affine-config-volume
+          mountPath: /root/.affine/config/config.json
+          subPath: config.json
       containers:
       - name: affine
         image: ghcr.io/toeverything/affine:stable
         env:
-        - name: REDIS_SERVER_HOST
-          value: "redis.redis.svc.calfolguera.com"
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
               name: affine-secrets
               key: database-url
-        - name: AFFINE_INDEXER_ENABLED
-          value: "false"
+        - name: AFFINE_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: affine-secrets
+              key: secret
         ports:
         - containerPort: 3010
           name: http
@@ -76,6 +81,9 @@ spec:
           mountPath: /root/.affine/storage
         - name: affine-conf
           mountPath: /root/.affine/config
+        - name: affine-config-volume
+          mountPath: /root/.affine/config/config.json
+          subPath: config.json
       volumes:
       - name: affine-data
         persistentVolumeClaim:
@@ -83,3 +91,6 @@ spec:
       - name: affine-conf
         persistentVolumeClaim:
           claimName: affine-conf-pvc
+      - name: affine-config-volume
+        configMap:
+          name: affine-config
