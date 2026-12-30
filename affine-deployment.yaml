@@ -17,7 +17,18 @@ spec:
       initContainers:
       - name: affine-migration
         image: ghcr.io/toeverything/affine:stable
-        command: ["sh", "-c", "node ./scripts/self-host-predeploy.js"]
+        command:
+        - sh
+        - -ec
+        - |
+          config=/root/.affine/config/config.json
+          if [ ! -s "$config" ]; then
+            temporary_config=$(mktemp "${config}.seed.XXXXXX")
+            trap 'rm -f "$temporary_config"' EXIT
+            cp /affine-config-seed/config.json "$temporary_config"
+            mv -fT "$temporary_config" "$config"
+          fi
+          exec node ./scripts/self-host-predeploy.js
         env:
         - name: DEPLOYMENT_TYPE
           value: selfhosted
@@ -39,8 +50,8 @@ spec:
         - name: affine-conf
           mountPath: /root/.affine/config
         - name: affine-config-volume
-          mountPath: /root/.affine/config/config.json
-          subPath: config.json
+          mountPath: /affine-config-seed
+          readOnly: true
       containers:
       - name: affine
         image: ghcr.io/toeverything/affine:stable
@@ -89,9 +100,6 @@ spec:
           mountPath: /root/.affine/storage
         - name: affine-conf
           mountPath: /root/.affine/config
-        - name: affine-config-volume
-          mountPath: /root/.affine/config/config.json
-          subPath: config.json
       volumes:
       - name: affine-data
         persistentVolumeClaim:
